@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>เกมเก็บกุญแจเปิดประตู + ร้านค้า + Auto</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(82, 123, 255, 0.33), transparent 32%),
+        radial-gradient(circle at bottom right, rgba(255, 191, 71, 0.25), transparent 36%),
+        #101424;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow-x: hidden;
+    }
+
+    .game-shell {
+      width: min(100%, 590px);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 28px;
+      padding: 18px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(16px);
+      animation: shellIn 0.45s ease both;
+    }
+
+    .screen { display: none; }
+    .screen.active {
+      display: block;
+      animation: fadeIn 0.28s ease both;
+    }
+
+    .home {
+      text-align: center;
+      padding: 24px 10px 16px;
+    }
+
+    .game-logo {
+      width: 118px;
+      height: 118px;
+      margin: 0 auto 18px;
+      border-radius: 34px;
+      display: grid;
+      place-items: center;
+      font-size: 58px;
+      background: linear-gradient(145deg, rgba(255, 228, 138, 0.95), rgba(255, 164, 49, 0.95));
+      box-shadow: 0 18px 45px rgba(255, 189, 51, 0.22), inset 0 1px 0 rgba(255,255,255,0.45);
+      animation: logoFloat 2.8s ease-in-out infinite;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    .home h1 {
+      margin: 0;
+      font-size: 32px;
+      line-height: 1.15;
+    }
+
+    .home p {
+      margin: 12px auto 0;
+      max-width: 430px;
+      color: rgba(255, 255, 255, 0.78);
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .home-card {
+      margin: 22px auto 0;
+      max-width: 460px;
+      padding: 16px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      text-align: left;
+    }
+
+    .home-card h2 {
+      margin: 0 0 10px;
+      font-size: 18px;
+    }
+
+    .home-card ul {
+      margin: 0;
+      padding-left: 22px;
+      color: rgba(255, 255, 255, 0.82);
+      line-height: 1.65;
+      font-size: 14px;
+    }
+
+    .home-actions {
+      margin-top: 24px;
+      display: grid;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .topbar,
+    .shop-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .title,
+    .shop-title {
+      margin: 0;
+      font-size: 21px;
+      line-height: 1.2;
+    }
+
+    .shop-title { font-size: 25px; }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .badge {
+      min-width: 94px;
+      text-align: center;
+      padding: 9px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .auto-badge {
+      color: #101424;
+      background: linear-gradient(145deg, #9dfcff, #67e8ff);
+      animation: autoGlow 1.4s ease-in-out infinite;
+    }
+
+    .status {
+      margin: 0 0 14px;
+      color: rgba(255, 255, 255, 0.84);
+      font-size: 14px;
+      min-height: 22px;
+      line-height: 1.45;
+    }
+
+    .board-wrap {
+      position: relative;
+      width: fit-content;
+      margin: 0 auto;
+    }
+
+    .board {
+      --cell: min(10.5vw, 52px);
+      width: fit-content;
+      display: grid;
+      grid-template-columns: repeat(8, var(--cell));
+      grid-template-rows: repeat(8, var(--cell));
+      gap: 6px;
+      padding: 9px;
+      border-radius: 22px;
+      background: rgba(0, 0, 0, 0.23);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+
+    .cell {
+      width: var(--cell);
+      height: var(--cell);
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.08);
+      display: grid;
+      place-items: center;
+      font-size: calc(var(--cell) * 0.46);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cell::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(145deg, rgba(255,255,255,0.10), transparent);
+      pointer-events: none;
+    }
+
+    .cell.wall { background: linear-gradient(145deg, #2b334c, #171d31); }
+
+    .cell.player {
+      background: linear-gradient(145deg, #6ddcff, #2d6cff);
+      box-shadow: 0 8px 22px rgba(45, 108, 255, 0.38);
+      animation: playerPop 0.18s ease both;
+    }
+
+    .cell.coin {
+      background: linear-gradient(145deg, rgba(255, 215, 89, 0.27), rgba(255, 180, 0, 0.13));
+      animation: coinPulse 1.15s ease-in-out infinite;
+    }
+
+    .cell.key {
+      background: linear-gradient(145deg, rgba(123, 255, 177, 0.25), rgba(30, 196, 99, 0.10));
+      animation: keySpin 1.7s ease-in-out infinite;
+    }
+
+    .cell.door {
+      background: linear-gradient(145deg, rgba(170, 118, 255, 0.30), rgba(103, 54, 201, 0.15));
+      animation: doorGlow 1.6s ease-in-out infinite;
+    }
+
+    .cell.enemy {
+      background: linear-gradient(145deg, rgba(255, 91, 91, 0.28), rgba(184, 27, 42, 0.12));
+      animation: enemyShake 1.35s ease-in-out infinite;
+    }
+
+    .cell .coin-value {
+      position: absolute;
+      right: 4px;
+      bottom: 3px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #fff6b8;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+      z-index: 2;
+    }
+
+    .floating-score {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-weight: 1000;
+      color: #101424;
+      background: linear-gradient(145deg, #ffe48a, #ffbd33);
+      pointer-events: none;
+      animation: scoreFloat 0.75s ease-out forwards;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      z-index: 20;
+    }
+
+    .message-card {
+      display: none;
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      text-align: center;
+    }
+
+    .message-card.show {
+      display: block;
+      animation: popIn 0.24s ease both;
+    }
+
+    .message-card h2 {
+      margin: 0 0 8px;
+      font-size: 26px;
+    }
+
+    .message-card p {
+      margin: 0 0 14px;
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    .controls {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      max-width: 260px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    button { font-family: inherit; }
+
+    .controls button,
+    .main-btn,
+    .secondary-btn,
+    .shop-btn,
+    .auto-btn {
+      border: 0;
+      border-radius: 16px;
+      padding: 13px 16px;
+      font-size: 18px;
+      font-weight: 900;
+      color: #101424;
+      background: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    .controls button:active,
+    .main-btn:active,
+    .secondary-btn:active,
+    .shop-btn:active,
+    .auto-btn:active {
+      transform: scale(0.96);
+    }
+
+    .controls .empty { visibility: hidden; }
+
+    .main-btn {
+      min-width: 210px;
+      font-size: 17px;
+      padding: 14px 22px;
+      background: linear-gradient(145deg, #ffe48a, #ffbd33);
+    }
+
+    .secondary-btn {
+      min-width: 210px;
+      font-size: 15px;
+      padding: 12px 18px;
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .auto-btn {
+      width: min(100%, 300px);
+      margin: 14px auto 0;
+      display: none;
+      font-size: 15px;
+      background: linear-gradient(145deg, #9dfcff, #67e8ff);
+    }
+
+    .auto-btn.show { display: block; }
+    .auto-btn.running {
+      opacity: 0.8;
+      animation: autoGlow 1.2s ease-in-out infinite;
+    }
+
+    .help {
+      margin: 14px 0 0;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.62);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .shop-grid { display: grid; gap: 12px; }
+
+    .shop-section {
+      padding: 14px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+    }
+
+    .shop-section h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    .item-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .shop-item {
+      min-height: 156px;
+      padding: 13px;
+      border-radius: 18px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .shop-item:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,0.24);
+    }
+
+    .item-icon {
+      font-size: 36px;
+      line-height: 1;
+    }
+
+    .item-name {
+      font-weight: 1000;
+      font-size: 15px;
+    }
+
+    .item-desc {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 12px;
+      line-height: 1.4;
+      flex: 1;
+    }
+
+    .item-price {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.86);
+      font-weight: 900;
+    }
+
+    .shop-btn {
+      width: 100%;
+      padding: 10px;
+      font-size: 13px;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #ffe48a, #ffbd33);
+    }
+
+    .shop-btn.equipped {
+      color: #ffffff;
+      background: rgba(46, 204, 113, 0.26);
+      border: 1px solid rgba(46, 204, 113, 0.38);
+    }
+
+    .shop-btn.owned {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .shop-btn.locked { opacity: 0.65; }
+
+    .notice {
+      min-height: 22px;
+      margin: 0 0 12px;
+      color: #ffe48a;
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .small-actions {
+      margin-top: 14px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    @keyframes shellIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-8px) rotate(2deg); }
+    }
+
+    @keyframes playerPop {
+      from { transform: scale(0.76); }
+      to { transform: scale(1); }
+    }
+
+    @keyframes coinPulse {
+      0%, 100% { transform: translateY(0) scale(1); filter: brightness(1); }
+      50% { transform: translateY(-3px) scale(1.08); filter: brightness(1.18); }
+    }
+
+    @keyframes keySpin {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(8deg) scale(1.08); }
+    }
+
+    @keyframes doorGlow {
+      0%, 100% { box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 0 0 rgba(170,118,255,0); }
+      50% { box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 0 22px rgba(170,118,255,0.34); }
+    }
+
+    @keyframes enemyShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-2px); }
+      50% { transform: translateX(2px); }
+      75% { transform: translateX(-1px); }
+    }
+
+    @keyframes scoreFloat {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.8); }
+      20% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-50%, -150%) scale(1.15); }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes autoGlow {
+      0%, 100% { box-shadow: 0 10px 24px rgba(0,0,0,0.22); }
+      50% { box-shadow: 0 10px 34px rgba(103,232,255,0.38); }
+    }
+
+    @media (max-width: 460px) {
+      body { padding: 10px; }
+
+      .game-shell {
+        padding: 12px;
+        border-radius: 22px;
+      }
+
+      .home h1 { font-size: 28px; }
+
+      .board {
+        --cell: min(10.3vw, 47px);
+        gap: 4px;
+        padding: 7px;
+      }
+
+      .cell { border-radius: 12px; }
+      .cell .coin-value { font-size: 8px; }
+
+      .item-grid { grid-template-columns: 1fr; }
+
+      .shop-header,
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .badge-row { justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell">
+    <section class="screen home active" id="homeScreen">
+      <div class="game-logo">🔑</div>
+
+      <h1>เก็บกุญแจ<br>เปิดประตู</h1>
+      <p>
+        เวอร์ชันเพิ่มเหรียญ + ร้านค้า + อนิเมชั่น
+        และมีไอเท็มระบบอัตโนมัติราคา 3000 เหรียญ
+      </p>
+
+      <div class="home-card">
+        <h2>วิธีเล่น</h2>
+        <ul>
+          <li>มีเหรียญในด่านมากขึ้น และแต่ละเหรียญมีมูลค่าสูงขึ้น</li>
+          <li>ชนะด่านแล้วเหรียญจะเข้ากระเป๋า</li>
+          <li>ซื้อ 🤖 ระบบอัตโนมัติ 3000 เหรียญ เพื่อให้เกมเดินเก็บของให้เอง</li>
+          <li>ยังเป็นเกมจบด่านชัดเจน ไม่ใช่เกมวนลูปไม่รู้จบ</li>
+        </ul>
+      </div>
+
+      <div class="home-actions">
+        <div class="badge">กระเป๋า: <span id="homeWallet">0</span> 🪙</div>
+        <button class="main-btn" onclick="startGame()">เริ่มเกม</button>
+        <button class="secondary-btn" onclick="openShop()">ร้านค้า</button>
+      </div>
+    </section>
+
+    <section class="screen" id="shopScreen">
+      <div class="shop-header">
+        <h1 class="shop-title">🛒 ร้านค้า</h1>
+        <div class="badge">กระเป๋า: <span id="shopWallet">0</span> 🪙</div>
+      </div>
+
+      <p class="notice" id="shopNotice"></p>
+
+      <div class="shop-grid">
+        <section class="shop-section">
+          <h2>สกินตัวละคร</h2>
+          <div class="item-grid" id="skinList"></div>
+        </section>
+
+        <section class="shop-section">
+          <h2>อุปกรณ์ช่วยเล่น</h2>
+          <div class="item-grid" id="equipmentList"></div>
+        </section>
+      </div>
+
+      <div class="small-actions">
+        <button class="secondary-btn" onclick="goHome()">กลับหน้าโฮม</button>
+        <button class="secondary-btn" onclick="resetSave()">รีเซ็ตข้อมูลร้านค้า</button>
+      </div>
+    </section>
+
+    <section class="screen" id="gameScreen">
+      <div class="topbar">
+        <h1 class="title">🔑 เก็บกุญแจเปิดประตู</h1>
+        <div class="badge-row">
+          <div class="badge">ด่านนี้: <span id="score">0</span> 🪙</div>
+          <div class="badge">กระเป๋า: <span id="gameWallet">0</span> 🪙</div>
+          <div class="badge auto-badge" id="autoBadge" style="display:none;">AUTO</div>
+        </div>
+      </div>
+
+      <p class="status" id="status">เก็บเหรียญ แล้วเก็บกุญแจ จากนั้นไปที่ประตูเพื่อชนะ</p>
+
+      <div class="board-wrap" id="boardWrap">
+        <section class="board" id="board" aria-label="กระดานเกม"></section>
+      </div>
+
+      <button class="auto-btn" id="autoBtn" onclick="startAutoPlay()">🤖 เดินอัตโนมัติ</button>
+
+      <section class="message-card" id="messageCard">
+        <h2 id="messageTitle"></h2>
+        <p id="messageText"></p>
+        <button class="main-btn" onclick="restartGame()">เล่นใหม่</button>
+        <br><br>
+        <button class="secondary-btn" onclick="openShop()">ไปร้านค้า</button>
+        <br><br>
+        <button class="secondary-btn" onclick="goHome()">กลับหน้าโฮม</button>
+      </section>
+
+      <section class="controls" aria-label="ปุ่มควบคุม">
+        <button class="empty">.</button>
+        <button onclick="movePlayer(0, -1)">⬆️</button>
+        <button class="empty">.</button>
+
+        <button onclick="movePlayer(-1, 0)">⬅️</button>
+        <button onclick="restartGame()">🔄</button>
+        <button onclick="movePlayer(1, 0)">➡️</button>
+
+        <button class="empty">.</button>
+        <button onclick="movePlayer(0, 1)">⬇️</button>
+        <button class="empty">.</button>
+      </section>
+
+      <p class="help">บนคอมใช้ปุ่มลูกศรได้ / บนมือถือกดปุ่มด้านล่าง</p>
+    </section>
+  </main>
+
+  <script>
+    const screens = {
+      home: document.getElementById("homeScreen"),
+      shop: document.getElementById("shopScreen"),
+      game: document.getElementById("gameScreen")
+    };
+
+    const board = document.getElementById("board");
+    const boardWrap = document.getElementById("boardWrap");
+    const scoreEl = document.getElementById("score");
+    const homeWalletEl = document.getElementById("homeWallet");
+    const shopWalletEl = document.getElementById("shopWallet");
+    const gameWalletEl = document.getElementById("gameWallet");
+    const statusEl = document.getElementById("status");
+    const messageCard = document.getElementById("messageCard");
+    const messageTitle = document.getElementById("messageTitle");
+    const messageText = document.getElementById("messageText");
+    const shopNotice = document.getElementById("shopNotice");
+    const skinList = document.getElementById("skinList");
+    const equipmentList = document.getElementById("equipmentList");
+    const autoBtn = document.getElementById("autoBtn");
+    const autoBadge = document.getElementById("autoBadge");
+
+    const size = 8;
+    const autoSpeed = 230;
+
+    const skins = [
+      { id: "default", name: "นักผจญภัย", icon: "🙂", price: 0, desc: "สกินเริ่มต้น ใช้ได้ฟรี" },
+      { id: "ninja", name: "นินจา", icon: "🥷", price: 500, desc: "เท่ขึ้นทันทีเมื่อออกลุย" },
+      { id: "robot", name: "หุ่นยนต์", icon: "🤖", price: 900, desc: "ลุคไซไฟสำหรับนักล่าสมบัติ" },
+      { id: "cat", name: "แมวนักผจญภัย", icon: "😺", price: 1200, desc: "น่ารัก แต่ยังเปิดประตูเก่ง" }
+    ];
+
+    const equipments = [
+      { id: "shield", name: "โล่กันศัตรู", icon: "🛡️", price: 1200, desc: "กันการชนศัตรูได้ 1 ครั้งต่อด่าน" },
+      { id: "booster", name: "ตัวคูณเหรียญ", icon: "⭐", price: 1800, desc: "เก็บเหรียญแต่ละอันได้คูณ 2" },
+      { id: "auto", name: "ระบบอัตโนมัติ", icon: "🤖", price: 3000, desc: "กดปุ่ม Auto แล้วเกมจะเดินเก็บเหรียญ กุญแจ และเปิดประตูให้เอง" }
+    ];
+
+    let save = loadSave();
+
+    let gameStarted = false;
+    let gameOver = false;
+    let autoRunning = false;
+    let score = 0;
+    let hasKey = false;
+    let shieldUsed = false;
+    let rewardAdded = false;
+
+    let player = { x: 0, y: 0 };
+    let coins = [];
+    let key = { x: 6, y: 6, visible: true };
+    let door = { x: 7, y: 7 };
+    let enemies = [];
+    let walls = [];
+
+    function defaultSave() {
+      return {
+        wallet: 0,
+        selectedSkin: "default",
+        ownedSkins: ["default"],
+        ownedEquipments: []
+      };
+    }
+
+    function loadSave() {
+      const raw = localStorage.getItem("keyDoorGameAutoShopSave");
+      if (!raw) return defaultSave();
+
+      try {
+        const data = JSON.parse(raw);
+        return {
+          wallet: Number(data.wallet || 0),
+          selectedSkin: data.selectedSkin || "default",
+          ownedSkins: Array.isArray(data.ownedSkins) ? data.ownedSkins : ["default"],
+          ownedEquipments: Array.isArray(data.ownedEquipments) ? data.ownedEquipments : []
+        };
+      } catch (error) {
+        return defaultSave();
+      }
+    }
+
+    function saveGame() {
+      localStorage.setItem("keyDoorGameAutoShopSave", JSON.stringify(save));
+      updateWalletText();
+    }
+
+    function updateWalletText() {
+      homeWalletEl.textContent = save.wallet;
+      shopWalletEl.textContent = save.wallet;
+      gameWalletEl.textContent = save.wallet;
+    }
+
+    function showScreen(name) {
+      Object.values(screens).forEach(screen => screen.classList.remove("active"));
+      screens[name].classList.add("active");
+      updateWalletText();
+    }
+
+    function startGame() {
+      showScreen("game");
+      restartGame();
+    }
+
+    function openShop() {
+      stopAuto();
+      gameStarted = false;
+      showScreen("shop");
+      renderShop();
+    }
+
+    function goHome() {
+      stopAuto();
+      gameStarted = false;
+      gameOver = false;
+      messageCard.classList.remove("show");
+      showScreen("home");
+    }
+
+    function renderShop() {
+      updateWalletText();
+      shopNotice.textContent = "";
+
+      skinList.innerHTML = "";
+      equipmentList.innerHTML = "";
+
+      skins.forEach(item => {
+        skinList.appendChild(createShopItem(item, "skin"));
+      });
+
+      equipments.forEach(item => {
+        equipmentList.appendChild(createShopItem(item, "equipment"));
+      });
+    }
+
+    function createShopItem(item, type) {
+      const card = document.createElement("div");
+      card.className = "shop-item";
+
+      const isSkin = type === "skin";
+      const owned = isSkin
+        ? save.ownedSkins.includes(item.id)
+        : save.ownedEquipments.includes(item.id);
+      const equipped = isSkin && save.selectedSkin === item.id;
+
+      const icon = document.createElement("div");
+      icon.className = "item-icon";
+      icon.textContent = item.icon;
+
+      const name = document.createElement("div");
+      name.className = "item-name";
+      name.textContent = item.name;
+
+      const desc = document.createElement("p");
+      desc.className = "item-desc";
+      desc.textContent = item.desc;
+
+      const price = document.createElement("div");
+      price.className = "item-price";
+      price.textContent = item.price === 0 ? "ฟรี" : item.price.toLocaleString("th-TH") + " 🪙";
+
+      const btn = document.createElement("button");
+      btn.className = "shop-btn";
+
+      if (equipped) {
+        btn.textContent = "ใช้งานอยู่";
+        btn.classList.add("equipped");
+      } else if (owned && isSkin) {
+        btn.textContent = "เลือกใช้";
+        btn.classList.add("owned");
+        btn.onclick = () => equipSkin(item.id);
+      } else if (owned && !isSkin) {
+        btn.textContent = "ซื้อแล้ว";
+        btn.classList.add("equipped");
+      } else if (save.wallet >= item.price) {
+        btn.textContent = "ซื้อ";
+        btn.onclick = () => buyItem(item, type);
+      } else {
+        btn.textContent = "เหรียญไม่พอ";
+        btn.classList.add("locked");
+        btn.onclick = () => {
+          shopNotice.textContent = "เหรียญยังไม่พอ เล่นให้ชนะเพื่อเก็บเหรียญเพิ่มก่อน";
+        };
+      }
+
+      card.appendChild(icon);
+      card.appendChild(name);
+      card.appendChild(desc);
+      card.appendChild(price);
+      card.appendChild(btn);
+
+      return card;
+    }
+
+    function buyItem(item, type) {
+      if (save.wallet < item.price) {
+        shopNotice.textContent = "เหรียญยังไม่พอ";
+        return;
+      }
+
+      save.wallet -= item.price;
+
+      if (type === "skin") {
+        if (!save.ownedSkins.includes(item.id)) save.ownedSkins.push(item.id);
+        save.selectedSkin = item.id;
+        shopNotice.textContent = "ซื้อและเลือกใช้สกิน " + item.name + " แล้ว";
+      } else {
+        if (!save.ownedEquipments.includes(item.id)) save.ownedEquipments.push(item.id);
+        shopNotice.textContent = "ซื้ออุปกรณ์ " + item.name + " แล้ว";
+      }
+
+      saveGame();
+      renderShop();
+    }
+
+    function equipSkin(skinId) {
+      save.selectedSkin = skinId;
+      saveGame();
+      renderShop();
+      shopNotice.textContent = "เปลี่ยนสกินเรียบร้อย";
+    }
+
+    function resetSave() {
+      save = defaultSave();
+      saveGame();
+      renderShop();
+      shopNotice.textContent = "รีเซ็ตข้อมูลร้านค้าแล้ว";
+    }
+
+    function getPlayerIcon() {
+      const skin = skins.find(item => item.id === save.selectedSkin);
+      return skin ? skin.icon : "🙂";
+    }
+
+    function hasEquipment(id) {
+      return save.ownedEquipments.includes(id);
+    }
+
+    function sameSpot(a, b) {
+      return a.x === b.x && a.y === b.y;
+    }
+
+    function isWall(x, y) {
+      return walls.some(wall => wall.x === x && wall.y === y);
+    }
+
+    function isEnemy(x, y) {
+      return enemies.some(enemy => enemy.x === x && enemy.y === y);
+    }
+
+    function setupLevel() {
+      player = { x: 0, y: 0 };
+
+      // เพิ่มเหรียญเยอะขึ้น และเพิ่มมูลค่าเหรียญเพื่อให้เก็บถึง 3000 ได้ไวขึ้น
+      coins = [
+        { x: 1, y: 0, value: 300 },
+        { x: 3, y: 0, value: 300 },
+        { x: 5, y: 0, value: 300 },
+        { x: 0, y: 2, value: 300 },
+        { x: 2, y: 2, value: 300 },
+        { x: 5, y: 2, value: 400 },
+        { x: 7, y: 2, value: 400 },
+        { x: 1, y: 5, value: 400 },
+        { x: 3, y: 5, value: 500 },
+        { x: 5, y: 5, value: 500 },
+        { x: 2, y: 7, value: 500 },
+        { x: 4, y: 7, value: 600 }
+      ];
+
+      key = { x: 6, y: 6, visible: true };
+      door = { x: 7, y: 7 };
+
+      enemies = [
+        { x: 4, y: 3 },
+        { x: 6, y: 4 }
+      ];
+
+      walls = [
+        { x: 2, y: 1 },
+        { x: 2, y: 3 },
+        { x: 3, y: 3 },
+        { x: 1, y: 4 },
+        { x: 5, y: 4 },
+        { x: 6, y: 1 }
+      ];
+    }
+
+    function drawBoard() {
+      board.innerHTML = "";
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+
+          const pos = { x, y };
+          const coin = coins.find(c => sameSpot(c, pos));
+
+          if (isWall(x, y)) {
+            cell.classList.add("wall");
+            cell.textContent = "🧱";
+          }
+
+          if (coin) {
+            cell.classList.add("coin");
+            cell.innerHTML = "🪙<span class='coin-value'>" + coin.value + "</span>";
+          }
+
+          if (key.visible && sameSpot(key, pos)) {
+            cell.classList.add("key");
+            cell.textContent = "🔑";
+          }
+
+          if (sameSpot(door, pos)) {
+            cell.classList.add("door");
+            cell.textContent = hasKey ? "🚪" : "🔒";
+          }
+
+          if (isEnemy(x, y)) {
+            cell.classList.add("enemy");
+            cell.textContent = "👾";
+          }
+
+          if (sameSpot(player, pos)) {
+            cell.className = "cell player";
+            cell.textContent = getPlayerIcon();
+          }
+
+          board.appendChild(cell);
+        }
+      }
+
+      scoreEl.textContent = score.toLocaleString("th-TH");
+      updateWalletText();
+
+      autoBtn.classList.toggle("show", hasEquipment("auto") && gameStarted && !gameOver);
+      autoBadge.style.display = autoRunning ? "block" : "none";
+      autoBtn.textContent = autoRunning ? "🤖 กำลังเดินอัตโนมัติ..." : "🤖 เดินอัตโนมัติ";
+      autoBtn.classList.toggle("running", autoRunning);
+    }
+
+    function showFloatingScore(text) {
+      const bubble = document.createElement("div");
+      bubble.className = "floating-score";
+      bubble.textContent = text;
+      boardWrap.appendChild(bubble);
+
+      setTimeout(() => bubble.remove(), 760);
+    }
+
+    function movePlayer(dx, dy, fromAuto = false) {
+      if (!gameStarted || gameOver) return;
+      if (autoRunning && !fromAuto) {
+        statusEl.textContent = "ระบบอัตโนมัติกำลังทำงานอยู่";
+        return;
+      }
+
+      const nextX = player.x + dx;
+      const nextY = player.y + dy;
+
+      if (nextX < 0 || nextX >= size || nextY < 0 || nextY >= size) {
+        statusEl.textContent = "ไปต่อไม่ได้ ขอบด่านอยู่ตรงนี้";
+        return;
+      }
+
+      if (isWall(nextX, nextY)) {
+        statusEl.textContent = "มีกำแพงขวางอยู่ ลองไปทางอื่น";
+        return;
+      }
+
+      player.x = nextX;
+      player.y = nextY;
+
+      checkCoin();
+      checkKey();
+      checkEnemy();
+      checkDoor();
+
+      drawBoard();
+    }
+
+    function checkCoin() {
+      const coin = coins.find(c => sameSpot(c, player));
+      if (!coin) return;
+
+      coins = coins.filter(c => !sameSpot(c, player));
+
+      const addScore = hasEquipment("booster") ? coin.value * 2 : coin.value;
+      score += addScore;
+
+      showFloatingScore("+" + addScore.toLocaleString("th-TH") + " 🪙");
+
+      statusEl.textContent = hasEquipment("booster")
+        ? "ตัวคูณเหรียญทำงาน! ได้ +" + addScore.toLocaleString("th-TH")
+        : "เก็บเหรียญได้ +" + addScore.toLocaleString("th-TH");
+    }
+
+    function checkKey() {
+      if (key.visible && sameSpot(key, player)) {
+        key.visible = false;
+        hasKey = true;
+        statusEl.textContent = "ได้กุญแจแล้ว! ไปเปิดประตูได้เลย";
+      }
+    }
+
+    function checkEnemy() {
+      if (!isEnemy(player.x, player.y)) return;
+
+      if (hasEquipment("shield") && !shieldUsed) {
+        shieldUsed = true;
+        statusEl.textContent = "โล่ช่วยไว้! กันศัตรูได้ 1 ครั้ง";
+        return;
+      }
+
+      endGame(false);
+    }
+
+    function checkDoor() {
+      if (!sameSpot(door, player)) return;
+
+      if (hasKey) {
+        endGame(true);
+      } else {
+        statusEl.textContent = "ประตูล็อกอยู่ ต้องหากุญแจก่อน";
+      }
+    }
+
+    function endGame(isWin) {
+      stopAuto(false);
+      gameOver = true;
+      messageCard.classList.add("show");
+
+      if (isWin) {
+        if (!rewardAdded) {
+          save.wallet += score;
+          saveGame();
+          rewardAdded = true;
+        }
+
+        messageTitle.textContent = "🎉 ชนะแล้ว!";
+        messageText.textContent = "คุณเปิดประตูสำเร็จ ได้เหรียญเข้ากระเป๋า " + score.toLocaleString("th-TH") + " 🪙";
+        statusEl.textContent = "จบด่านแล้ว เอาเหรียญไปซื้อระบบอัตโนมัติ 3000 ได้";
+      } else {
+        messageTitle.textContent = "💥 Game Over";
+        messageText.textContent = "คุณชนศัตรู ลองใหม่อีกครั้ง";
+        statusEl.textContent = "แพ้แล้ว กดเล่นใหม่เพื่อเริ่มด่านเดิม";
+      }
+
+      drawBoard();
+      updateWalletText();
+    }
+
+    function restartGame() {
+      stopAuto(false);
+      gameStarted = true;
+      gameOver = false;
+      score = 0;
+      hasKey = false;
+      shieldUsed = false;
+      rewardAdded = false;
+      messageCard.classList.remove("show");
+      setupLevel();
+
+      const equipmentText = [];
+      if (hasEquipment("shield")) equipmentText.push("มีโล่กันศัตรู 1 ครั้ง");
+      if (hasEquipment("booster")) equipmentText.push("มีตัวคูณเหรียญ");
+      if (hasEquipment("auto")) equipmentText.push("มีระบบอัตโนมัติ");
+
+      statusEl.textContent = equipmentText.length
+        ? "อุปกรณ์พร้อม: " + equipmentText.join(" / ")
+        : "เก็บเหรียญ แล้วเก็บกุญแจ จากนั้นไปที่ประตูเพื่อชนะ";
+
+      drawBoard();
+    }
+
+    function startAutoPlay() {
+      if (!hasEquipment("auto")) {
+        statusEl.textContent = "ต้องซื้อระบบอัตโนมัติในร้านค้าก่อน ราคา 3000 เหรียญ";
+        return;
+      }
+
+      if (gameOver || !gameStarted) return;
+      if (autoRunning) return;
+
+      autoRunning = true;
+      statusEl.textContent = "🤖 ระบบอัตโนมัติเริ่มทำงาน กำลังหาเส้นทางที่ปลอดภัย";
+      drawBoard();
+      autoStep();
+    }
+
+    function stopAuto(update = true) {
+      autoRunning = false;
+      if (update) drawBoard();
+    }
+
+    function autoStep() {
+      if (!autoRunning || gameOver || !gameStarted) {
+        stopAuto();
+        return;
+      }
+
+      const target = getAutoTarget();
+
+      if (!target) {
+        stopAuto();
+        statusEl.textContent = "ระบบอัตโนมัติทำงานเสร็จแล้ว";
+        return;
+      }
+
+      const path = findPath(player, target);
+
+      if (!path || path.length < 2) {
+        stopAuto();
+        statusEl.textContent = "ระบบอัตโนมัติหาเส้นทางต่อไม่ได้";
+        return;
+      }
+
+      const next = path[1];
+      const dx = next.x - player.x;
+      const dy = next.y - player.y;
+
+      movePlayer(dx, dy, true);
+
+      setTimeout(autoStep, autoSpeed);
+    }
+
+    function getAutoTarget() {
+      if (coins.length > 0) {
+        let best = null;
+        let bestPath = null;
+
+        coins.forEach(coin => {
+          const path = findPath(player, coin);
+          if (path && (!bestPath || path.length < bestPath.length)) {
+            best = coin;
+            bestPath = path;
+          }
+        });
+
+        if (best) return best;
+      }
+
+      if (key.visible) return key;
+      return door;
+    }
+
+    function findPath(start, target) {
+      const queue = [{ x: start.x, y: start.y, path: [{ x: start.x, y: start.y }] }];
+      const visited = new Set([start.x + "," + start.y]);
+      const dirs = [
+        { x: 1, y: 0 },
+        { x: -1, y: 0 },
+        { x: 0, y: 1 },
+        { x: 0, y: -1 }
+      ];
+
+      while (queue.length) {
+        const current = queue.shift();
+
+        if (current.x === target.x && current.y === target.y) {
+          return current.path;
+        }
+
+        dirs.forEach(dir => {
+          const nx = current.x + dir.x;
+          const ny = current.y + dir.y;
+          const keyText = nx + "," + ny;
+
+          if (nx < 0 || nx >= size || ny < 0 || ny >= size) return;
+          if (visited.has(keyText)) return;
+          if (isWall(nx, ny)) return;
+
+          // Auto จะหลบศัตรูเสมอ เพื่อให้ไม่ตายระหว่างทาง
+          if (isEnemy(nx, ny)) return;
+
+          visited.add(keyText);
+          queue.push({
+            x: nx,
+            y: ny,
+            path: current.path.concat({ x: nx, y: ny })
+          });
+        });
+      }
+
+      return null;
+    }
+
+    document.addEventListener("keydown", function(event) {
+      if (!gameStarted) return;
+
+      if (event.key === "ArrowUp") movePlayer(0, -1);
+      if (event.key === "ArrowDown") movePlayer(0, 1);
+      if (event.key === "ArrowLeft") movePlayer(-1, 0);
+      if (event.key === "ArrowRight") movePlayer(1, 0);
+    });
+
+    updateWalletText();
+  </script>
+</body>
+</html>
